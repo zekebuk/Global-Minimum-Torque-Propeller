@@ -146,7 +146,7 @@ def test_dovetail_joint_stiffer_than_arm_and_survives_crash_case(cfg, mats):
     d = unpack(x, mats["PPA-CF"])
     js = joint_springs(d, ctx)
     sec = __import__("prandtl_prop.frame.sections", fromlist=["ArmSection"]).ArmSection(22.0, 30.0, d["t_w"], d["t_f"]).props()
-    arm_rot = mats["PPA-CF"].E * sec["Iyy"] / ctx.L * 1e-3      # N*m/rad, cantilever EI/L
+    arm_rot = mats["PPA-CF"].E * sec["Iyy"] / ctx.L * 1e-3  # N*m/rad, cantilever EI/L
     assert js["vert"] > 10 * arm_rot
     r = evaluate(x, ctx)
     assert r["margins"]["joint_crash"] > 0
@@ -165,8 +165,8 @@ def test_dovetail_cad_seats_and_slides_out(cfg, mats):
     body = P.make_bottom_body(g)
     ang, (ux, uy) = arm_axes(g)[0]
     arm = P.place_arm(P.make_arm(g), g, ang)
-    assert intersection_volume(arm, body) < 1e-3                       # seated: line-on-line, no clash
-    assert intersection_volume(arm.translate((-0.5 * ux, -0.5 * uy, 0)), body) > 1.0   # deeper -> wedges
+    assert intersection_volume(arm, body) < 1e-3  # seated: line-on-line, no clash
+    assert intersection_volume(arm.translate((-0.5 * ux, -0.5 * uy, 0)), body) > 1.0  # deeper -> wedges
     for dist in (5.0, 20.0):
         assert intersection_volume(arm.translate((dist * ux, dist * uy, 0)), body) < 1e-3  # slides out freely
 
@@ -201,7 +201,7 @@ def test_frame_stage_is_registered():
     assert "frame" in pipeline.STAGES
     assert pipeline.STAGE_UPSTREAM["frame"] == ("aero", "cad", "multirotor")
     assert "frame" in pipeline.STAGE_FUNCTIONS and "frame" in pipeline.STAGE_DESIGN_INPUTS
-    assert "frame" not in pipeline.DEFAULT_STAGES          # minutes, like fea/cfd
+    assert "frame" not in pipeline.DEFAULT_STAGES  # minutes, like fea/cfd
     names = [p.name for p in pipeline._input_files("frame", _fpv_design())]
     assert {"frame.yaml", "materials.yaml"} <= set(names)  # config edits invalidate the cache
 
@@ -227,20 +227,19 @@ def test_vehicle_inputs_recover_rotor_coefficients_and_orders(cfg):
     new = apply_vehicle_inputs(cfg, vin)
     assert new["propulsion"]["prop_diameter"] == pytest.approx(254.0)
     assert new["loads"]["harmonics"] == [1, 3, 6, 9]
-    assert cfg["propulsion"]["prop_blades"] == 2       # the standalone config is not mutated
+    assert cfg["propulsion"]["prop_blades"] == 2  # the standalone config is not mutated
     op = operating_points(1500, new)
-    assert op["Q_max_Nm"] == pytest.approx(0.25)       # BEMT torque wins over the constant-CP estimate
+    assert op["Q_max_Nm"] == pytest.approx(0.25)  # BEMT torque wins over the constant-CP estimate
 
 
 def test_consistency_reports_payload_to_close_the_loop():
     from prandtl_prop.frame.vehicle import consistency
 
     d = _fpv_design()
-    an = {"auw_g": 2000.0, "layout": {"motor_radius": 213.0},
-          "_cfg_propulsion": {"motor_mass_g": 50.0, "prop_mass_g": 13.0}}
+    an = {"auw_g": 2000.0, "layout": {"motor_radius": 213.0}, "_cfg_propulsion": {"motor_mass_g": 50.0, "prop_mass_g": 13.0}}
     metrics, warnings = consistency(d, an, d.frame)
     assert metrics["suggested_payload_mass_kg"] == pytest.approx(2.0 - 4 * 0.063)
-    assert any("payload_mass_kg" in w for w in warnings)          # 2.0 kg vs 1.446 kg spec
+    assert any("payload_mass_kg" in w for w in warnings)  # 2.0 kg vs 1.446 kg spec
     an["auw_g"] = 1e3 * d.multirotor.mass_kg
     _, warnings = consistency(d, an, d.frame)
     assert not any("payload_mass_kg" in w for w in warnings)

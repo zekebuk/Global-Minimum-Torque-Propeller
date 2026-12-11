@@ -11,16 +11,33 @@ from scipy.linalg import eigh
 
 
 def _beam_k(L: float, EI: float) -> np.ndarray:
-    return EI / L**3 * np.array(
-        [[12, 6 * L, -12, 6 * L], [6 * L, 4 * L * L, -6 * L, 2 * L * L],
-         [-12, -6 * L, 12, -6 * L], [6 * L, 2 * L * L, -6 * L, 4 * L * L]]
+    return (
+        EI
+        / L**3
+        * np.array(
+            [
+                [12, 6 * L, -12, 6 * L],
+                [6 * L, 4 * L * L, -6 * L, 2 * L * L],
+                [-12, -6 * L, 12, -6 * L],
+                [6 * L, 2 * L * L, -6 * L, 4 * L * L],
+            ]
+        )
     )
 
 
 def _beam_m(L: float, mpl: float) -> np.ndarray:
-    return mpl * L / 420.0 * np.array(
-        [[156, 22 * L, 54, -13 * L], [22 * L, 4 * L * L, 13 * L, -3 * L * L],
-         [54, 13 * L, 156, -22 * L], [-13 * L, -3 * L * L, -22 * L, 4 * L * L]]
+    return (
+        mpl
+        * L
+        / 420.0
+        * np.array(
+            [
+                [156, 22 * L, 54, -13 * L],
+                [22 * L, 4 * L * L, 13 * L, -3 * L * L],
+                [54, 13 * L, 156, -22 * L],
+                [-13 * L, -3 * L * L, -22 * L, 4 * L * L],
+            ]
+        )
     )
 
 
@@ -45,8 +62,8 @@ def assemble_torsion(x: np.ndarray, GJ: np.ndarray, ipl: np.ndarray, tip_inertia
     M = np.zeros((n, n))
     for e in range(n - 1):
         L = x[e + 1] - x[e]
-        K[e:e + 2, e:e + 2] += GJ[e] / L * np.array([[1, -1], [-1, 1]])
-        M[e:e + 2, e:e + 2] += ipl[e] * L / 6 * np.array([[2, 1], [1, 2]])
+        K[e : e + 2, e : e + 2] += GJ[e] / L * np.array([[1, -1], [-1, 1]])
+        M[e : e + 2, e : e + 2] += ipl[e] * L / 6 * np.array([[2, 1], [1, 2]])
     M[-1, -1] += tip_inertia
     return K[1:, 1:], M[1:, 1:]
 

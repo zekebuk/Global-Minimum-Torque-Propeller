@@ -42,8 +42,7 @@ def _ctx(cfg, mat, body_mat, lay, op, nonarm_g):
     return ArmContext(cfg, mat, body_mat, lay["arm_free_length"], lay["root_radius"], 2 * hy, nonarm_g, op)
 
 
-def run_analysis(cfg: dict, mats: dict[str, Material], nonarm_g: float | None = None,
-                 compare_materials: bool = True, log=print) -> dict:
+def run_analysis(cfg: dict, mats: dict[str, Material], nonarm_g: float | None = None, compare_materials: bool = True, log=print) -> dict:
     opt = cfg["optimization"]
     nonarm = nonarm_g if nonarm_g is not None else opt["nonarm_frame_mass_initial_g"]
     arm_mat = mats[cfg["materials_assignment"]["arm"]]
@@ -61,9 +60,10 @@ def run_analysis(cfg: dict, mats: dict[str, Material], nonarm_g: float | None = 
         res = optimise_arm(ctx, maxiter=opt["de_maxiter"], popsize=opt["de_popsize"], seed=opt["seed"])
         r = res["result"]
         arm_g, b = r["mass"]["total_g"], r["design"]["b"]
-        history.append({"iter": it, "auw_g": auw, "arm_g": arm_g, "b": b, "L": lay["arm_free_length"],
-                        "feasible": res["feasible"]})
-        log(f"  closure {it}: AUW {auw:7.1f} g  arm {arm_g:5.1f} g  b {b:5.2f}  L {lay['arm_free_length']:6.1f}  feasible={res['feasible']}")
+        history.append({"iter": it, "auw_g": auw, "arm_g": arm_g, "b": b, "L": lay["arm_free_length"], "feasible": res["feasible"]})
+        log(
+            f"  closure {it}: AUW {auw:7.1f} g  arm {arm_g:5.1f} g  b {b:5.2f}  L {lay['arm_free_length']:6.1f}  feasible={res['feasible']}"
+        )
         if auw_prev is not None and abs(auw - auw_prev) < opt["closure_tol_g"]:
             break
         auw_prev = auw
@@ -75,11 +75,17 @@ def run_analysis(cfg: dict, mats: dict[str, Material], nonarm_g: float | None = 
     final = evaluate(res["x"], ctx)
 
     out = {
-        "components_g": comp, "components_total_g": comp_total, "nonarm_frame_g": nonarm,
-        "arm_mass_g": arm_g, "frame_mass_g": nonarm + 4 * arm_g, "auw_g": auw,
-        "operating_point": op, "layout": lay, "arm": {"x": res["x"], "result": final, "feasible": res["feasible"],
-                                                       "active": res["active_constraints"]},
-        "material_comparison": {}, "closure_history": history,
+        "components_g": comp,
+        "components_total_g": comp_total,
+        "nonarm_frame_g": nonarm,
+        "arm_mass_g": arm_g,
+        "frame_mass_g": nonarm + 4 * arm_g,
+        "auw_g": auw,
+        "operating_point": op,
+        "layout": lay,
+        "arm": {"x": res["x"], "result": final, "feasible": res["feasible"], "active": res["active_constraints"]},
+        "material_comparison": {},
+        "closure_history": history,
     }
     if compare_materials:
         out["material_comparison"] = compare(cfg, mats, out, log)
@@ -97,8 +103,12 @@ def compare(cfg: dict, mats: dict[str, Material], an: dict, log=print) -> dict:
             comparison[name] = {"x": an["arm"]["x"], "result": an["arm"]["result"], "feasible": an["arm"]["feasible"]}
             continue
         log(f"  material comparison: optimising {name} arm")
-        c = optimise_arm(_ctx(cfg, m, body_mat, an["layout"], an["operating_point"], an["nonarm_frame_g"]),
-                         maxiter=opt["de_maxiter"], popsize=opt["de_popsize"], seed=opt["seed"])
+        c = optimise_arm(
+            _ctx(cfg, m, body_mat, an["layout"], an["operating_point"], an["nonarm_frame_g"]),
+            maxiter=opt["de_maxiter"],
+            popsize=opt["de_popsize"],
+            seed=opt["seed"],
+        )
         comparison[name] = {"x": c["x"], "result": c["result"], "feasible": c["feasible"]}
     return comparison
 

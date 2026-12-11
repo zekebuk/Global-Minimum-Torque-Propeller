@@ -51,9 +51,7 @@ def motor_hole_points(g: FrameGeometry):
 def make_arm(g: FrameGeometry) -> cq.Workplane:
     L, Lt, hr, ht = g.arm_L, g.tenon_L, g.arm_h_root, g.arm_h_tip
     r = g.pad_d / 2
-    side = (cq.Workplane("XZ")
-            .polyline([(0, 0), (L + r + 1, 0), (L + r + 1, -ht), (L, -ht), (0, -hr)]).close()
-            .extrude(g.tenon_b, both=True))
+    side = cq.Workplane("XZ").polyline([(0, 0), (L + r + 1, 0), (L + r + 1, -ht), (L, -ht), (0, -hr)]).close().extrude(g.tenon_b, both=True)
     plan = box(0.0, L, -g.arm_b / 2, g.arm_b / 2, -hr - 1, 1.0)
     pad = cq.Workplane("XY").workplane(offset=-ht).center(L, 0).circle(r).extrude(ht)
     # tapered sliding-dovetail tenon: section shrinks by taper per side toward the inner end
@@ -69,8 +67,9 @@ def make_arm(g: FrameGeometry) -> cq.Workplane:
     arm = arm.cut(prism).cut(loft)
     # wire exit slot through the top flange just inboard of the motor base
     slot_w = min(6.0, g.arm_b - 2 * g.arm_t_w - 1.0)
-    exit_slot = (cq.Workplane("XY").workplane(offset=-g.arm_t_f - 1.0).center(g.wire_exit_x, 0)
-                 .slot2D(10.0, slot_w, 0).extrude(g.arm_t_f + 2.0))
+    exit_slot = (
+        cq.Workplane("XY").workplane(offset=-g.arm_t_f - 1.0).center(g.wire_exit_x, 0).slot2D(10.0, slot_w, 0).extrude(g.arm_t_f + 2.0)
+    )
     arm = arm.cut(exit_slot)
 
     # motor holes (through + counterbore from below so M3x8 bolts clamp motor_clamp_t of material)
@@ -93,8 +92,9 @@ def place_arm(arm: cq.Workplane, g: FrameGeometry, ang: float) -> cq.Workplane:
 # ----------------------------------------------------------------------------- body (PAHT-CF)
 def loft_x(sec_a, xa: float, sec_b, xb: float) -> cq.Workplane:
     """Ruled loft between two (y, z) sections on YZ planes at arm-local x = xa < xb."""
-    return (cq.Workplane("YZ").workplane(offset=xa).polyline(sec_a).close()
-            .workplane(offset=xb - xa).polyline(sec_b).close().loft(ruled=True))
+    return (
+        cq.Workplane("YZ").workplane(offset=xa).polyline(sec_a).close().workplane(offset=xb - xa).polyline(sec_b).close().loft(ruled=True)
+    )
 
 
 def _outline_solid(g: FrameGeometry, z0: float, h: float) -> cq.Workplane:
@@ -114,7 +114,7 @@ def socket_cavity(g: FrameGeometry) -> cq.Workplane:
     return loft_x(tenon_section(g, xa, g.dv_side_clear, 1.0), xa, tenon_section(g, xb, g.dv_side_clear, 1.0), xb)
 
 
-RIB_H = 4.5        # battery-pad strap ribs (U-channels closed by the body floor)
+RIB_H = 4.5  # battery-pad strap ribs (U-channels closed by the body floor)
 TUNNEL_H = 2.5
 PAD_T = 2.0
 
@@ -132,8 +132,9 @@ def make_bottom_body(g: FrameGeometry) -> cq.Workplane:
     floor = _outline_solid(g, 0.0, tb)
     shell = box(-hx, hx, -hy, hy, tb, tb + H).cut(box(-hx + w, hx - w, -hy + w, hy - w, tb, tb + H + 1))
     r0 = socket_r0(g)
-    blocks = [place(box(r0 - g.root_radius, 0.0, -g.socket_half_w, g.socket_half_w, tb, tb + H), ang, g.root_radius)
-              for ang, _ in arm_axes(g)]
+    blocks = [
+        place(box(r0 - g.root_radius, 0.0, -g.socket_half_w, g.socket_half_w, tb, tb + H), ang, g.root_radius) for ang, _ in arm_axes(g)
+    ]
     body = union_all([floor, shell] + blocks)
 
     # inner bosses: FC stack (gummy mounts sit on these) and top-plate/canopy bolts
@@ -157,8 +158,13 @@ def make_bottom_body(g: FrameGeometry) -> cq.Workplane:
             # steel tie bolts through the socket walls (top plate -> floor, washer + nyloc below)
             cuts.append(place(cyl(g.tie_bolt_x, sy * g.tie_bolt_y, -1, tb + H + 2, g.m3_clear), ang, g.root_radius))
             # radial slot for the retention screw (seat position floats by +/- home_gap)
-            slot = (cq.Workplane("XY").workplane(offset=-1).center(g.tenon_bolt_x, sy * g.tenon_bolt_y)
-                    .slot2D(2 * g.dv_home_gap + g.m3_clear, g.m3_clear, 0).extrude(tb + g.pedestal_h + 1.1))
+            slot = (
+                cq.Workplane("XY")
+                .workplane(offset=-1)
+                .center(g.tenon_bolt_x, sy * g.tenon_bolt_y)
+                .slot2D(2 * g.dv_home_gap + g.m3_clear, g.m3_clear, 0)
+                .extrude(tb + g.pedestal_h + 1.1)
+            )
             cuts.append(place(slot, ang, g.root_radius))
     for sx in (1, -1):
         for sy in (1, -1):
@@ -190,8 +196,7 @@ def make_top_plate(g: FrameGeometry) -> cq.Workplane:
     for x, y in list(g.top_bolt_pts) + list(g.grommet_pts):
         cuts.append(cyl(x, y, z0 - 1, g.t_tp + 2, g.m3_clear))
     # FC <-> Jetson cable pass-through behind the stack
-    cuts.append(cq.Workplane("XY").workplane(offset=z0 - 1).center(-g.stack_board / 2 - 9, 0)
-                .slot2D(26.0, 10.0, 90).extrude(g.t_tp + 2))
+    cuts.append(cq.Workplane("XY").workplane(offset=z0 - 1).center(-g.stack_board / 2 - 9, 0).slot2D(26.0, 10.0, 90).extrude(g.t_tp + 2))
     for c in cuts:
         plate = plate.cut(c)
     return plate
@@ -217,8 +222,13 @@ def make_jetson_tray(g: FrameGeometry) -> cq.Workplane:
     cuts = [box(-cx, cx, -cy, cy, z0 - 1, z0 + TRAY_T + 1)]
     for sx in (1, -1):
         for sy in (1, -1):
-            cuts.append(cq.Workplane("XY").workplane(offset=z0 - 1).center(sx * mx, sy * my)
-                        .slot2D(2 * g.jetson_slot_travel + g.jetson_hole_d, g.jetson_hole_d, 0).extrude(TRAY_T + 2))
+            cuts.append(
+                cq.Workplane("XY")
+                .workplane(offset=z0 - 1)
+                .center(sx * mx, sy * my)
+                .slot2D(2 * g.jetson_slot_travel + g.jetson_hole_d, g.jetson_hole_d, 0)
+                .extrude(TRAY_T + 2)
+            )
     for x, y in g.grommet_pts:
         cuts.append(cyl(x, y, z0 - 1, TRAY_T + 2, g.m3_clear))
     for c in cuts:
@@ -261,8 +271,13 @@ def make_canopy(g: FrameGeometry) -> cq.Workplane:
     for sy in (1, -1):
         for k in range(5):
             x = -30.0 + k * 15.0
-            cuts.append(cq.Workplane("XZ").workplane(offset=-sy * (hy - t / 2))
-                        .center(x, z0 + Hc * 0.55).slot2D(12.0, 4.0, 0).extrude((t + 2) / 2, both=True))
+            cuts.append(
+                cq.Workplane("XZ")
+                .workplane(offset=-sy * (hy - t / 2))
+                .center(x, z0 + Hc * 0.55)
+                .slot2D(12.0, 4.0, 0)
+                .extrude((t + 2) / 2, both=True)
+            )
     # rear antenna holes and GPS mast holes
     for sy in (1, -1):
         cuts.append(cq.Workplane("YZ").workplane(offset=-hx - 1).center(sy * 20.0, z0 + Hc * 0.45).circle(3.25).extrude(t + 2))
@@ -273,7 +288,7 @@ def make_canopy(g: FrameGeometry) -> cq.Workplane:
 
 
 # ----------------------------------------------------------------------------- camera cage (PETG-HF)
-CAM_HEAD_R = 2.75     # M3 socket-head radius
+CAM_HEAD_R = 2.75  # M3 socket-head radius
 CAM_LOW_Y, CAM_HIGH_Y = 6.0, 9.0
 
 
@@ -284,9 +299,9 @@ def _camera_rows(g: FrameGeometry) -> tuple[float, float | None, float]:
     z_low = tb + 3.0
     z_high = tb + H - 3.0
     clear = CAM_HEAD_R + 0.5
-    if (z_high - clear) - (z_low + clear) >= g.camera_w:   # camera fits between both rows: centre it
+    if (z_high - clear) - (z_low + clear) >= g.camera_w:  # camera fits between both rows: centre it
         return z_low, z_high, 0.5 * (z_low + z_high)
-    cz = z_low + clear + half                                # short body: camera sits on the lower row only
+    cz = z_low + clear + half  # short body: camera sits on the lower row only
     if cz + half > tb + H + 6.0:
         raise ValueError(f"Camera ({g.camera_w} mm) does not fit a {H:.1f} mm body with its cage bolts")
     return z_low, None, cz
@@ -371,8 +386,8 @@ def make_battery_pad(g: FrameGeometry) -> cq.Workplane:
         pad = pad.cut(box(sx - g.strap_w / 2 - 0.5, sx + g.strap_w / 2 + 0.5, -hy - 1, hy + 1, -TUNNEL_H, 0.1))
     for x, y in pad_bolt_pts(g):
         pad = pad.cut(cyl(x, y, zb - 1, PAD_T + RIB_H + 2, g.m3_clear))
-        pad = pad.cut(cyl(x, y, zb - 1, 1 + 2.0, 6.0))   # counterbore for the M3 head
-    for k in range(-6, 7):   # grip grooves on the battery face
+        pad = pad.cut(cyl(x, y, zb - 1, 1 + 2.0, 6.0))  # counterbore for the M3 head
+    for k in range(-6, 7):  # grip grooves on the battery face
         x = k * 10.0
         if all(abs(x - sx) > g.strap_w / 2 + 4 for sx in strap_x(g)):
             pad = pad.cut(box(x - 1.0, x + 1.0, -W / 2 - 1, W / 2 + 1, zb - 0.1, zb + 0.8))

@@ -62,8 +62,16 @@ def run_frame(
 
         cad = build_assembly(g, cfg, mats, out_dir / "cad", log=log)
         assign = cfg["materials_assignment"]
-        keys = {"arm": "arm", "bottom_body": "bottom_body", "top_plate": "top_plate", "jetson_tray": "jetson_tray",
-                "canopy": "canopy", "camera_mount": "camera_mount", "battery_pad": "battery_pad", "gps_mast": "gps_mast"}
+        keys = {
+            "arm": "arm",
+            "bottom_body": "bottom_body",
+            "top_plate": "top_plate",
+            "jetson_tray": "jetson_tray",
+            "canopy": "canopy",
+            "camera_mount": "camera_mount",
+            "battery_pad": "battery_pad",
+            "gps_mast": "gps_mast",
+        }
         render_all(cad["_shapes"], {n: mats[assign[k]].name for n, k in keys.items()}, out_dir / "figures")
         cad.pop("_shapes")
 

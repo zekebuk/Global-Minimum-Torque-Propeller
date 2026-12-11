@@ -35,19 +35,24 @@ class ArmContext:
     cfg: dict
     mat: Material
     body_mat: Material
-    L: float                # free arm length, root face -> motor centre (mm)
-    r_root: float           # body centre -> root face (mm)
-    body_width: float       # effective box width for diagonal bending (mm)
-    body_mass_g: float      # non-arm structural mass carried by the clamp (for body segment inertia)
-    op: dict                # operating point (rotor.operating_points)
+    L: float  # free arm length, root face -> motor centre (mm)
+    r_root: float  # body centre -> root face (mm)
+    body_width: float  # effective box width for diagonal bending (mm)
+    body_mass_g: float  # non-arm structural mass carried by the clamp (for body segment inertia)
+    op: dict  # operating point (rotor.operating_points)
 
 
 def unpack(x, mat: Material) -> dict:
     b, h_r, taper, n_w, n_l = float(x[0]), float(x[1]), float(x[2]), int(round(x[3])), int(round(x[4]))
     return {
-        "b": b, "h_root": h_r, "taper": taper, "h_tip": h_r * taper,
-        "n_walls": n_w, "n_layers": n_l,
-        "t_w": n_w * mat.line_width, "t_f": n_l * mat.layer_height,
+        "b": b,
+        "h_root": h_r,
+        "taper": taper,
+        "h_tip": h_r * taper,
+        "n_walls": n_w,
+        "n_layers": n_l,
+        "t_w": n_w * mat.line_width,
+        "t_f": n_l * mat.layer_height,
     }
 
 
@@ -93,8 +98,8 @@ def arm_mass_breakdown(d: dict, ctx: ArmContext) -> dict:
     bt = tenon_width(d, cfg)
     dv = dovetail(cfg)
     inserts = dv["retention_screws"] * math.pi * (cfg["body"]["m3_insert_hole_d"] / 2) ** 2 * dv["insert_depth"]
-    section = bt * d["h_root"] + dv["depth"] * dv["flare"] - root["A_channel"]   # + two foot triangles
-    taper_loss = dv["taper_per_side"] * Lt**2 * d["h_root"]                      # plan taper, both sides
+    section = bt * d["h_root"] + dv["depth"] * dv["flare"] - root["A_channel"]  # + two foot triangles
+    taper_loss = dv["taper_per_side"] * Lt**2 * d["h_root"]  # plan taper, both sides
     tenon = (section * Lt - taper_loss - inserts) * rho
     r = cfg["arm"]["pad_diameter"] / 2
     shaft = math.pi * (cfg["propulsion"]["motor_shaft_clearance_d"] / 2) ** 2
@@ -118,11 +123,11 @@ def joint_springs(d: dict, ctx: ArmContext) -> dict:
     k_w = ctx.body_mat.E / ld["joint_contact_layer"] * ld["joint_contact_fraction"]  # N/mm^3
     Lt = ctx.cfg["arm"]["tenon_length"]
     bt = tenon_width(d, ctx.cfg)
-    phi = math.pi / 2 - dv["beta"]                    # flank angle from horizontal
+    phi = math.pi / 2 - dv["beta"]  # flank angle from horizontal
     w_up = 2 * dv["flare"] * math.cos(phi)
     w_down = bt + 2 * dv["flare"]
     w_v = 2 * w_up * w_down / (w_up + w_down)
-    k_vert = k_w * w_v * Lt**3 / 12 * MM          # N*mm/rad -> N*m/rad
+    k_vert = k_w * w_v * Lt**3 / 12 * MM  # N*mm/rad -> N*m/rad
     k_lat = k_w * 2 * dv["depth"] * math.sin(phi) * Lt**3 / 12 * MM
     k_tor = k_w * Lt * w_down**3 / 12 * MM
     return {"vert": k_vert, "lat": k_lat, "tor": k_tor, "w_up": w_up, "w_down": w_down}
@@ -163,9 +168,9 @@ def build_models(d: dict, ctx: ArmContext) -> dict:
     kb = body["stiffness_knockdown"]
     EI_body_v = bm.E * 1e6 * box["Iyy"] * kb * 1e-12
     W, tp, tb = ctx.body_width, body["top_plate_t"], body["bottom_plate_t"]
-    EI_body_l = bm.E * 1e6 * (tp + tb) * W**3 / 12 * kb * 1e-12   # in-plane plates
+    EI_body_l = bm.E * 1e6 * (tp + tb) * W**3 / 12 * kb * 1e-12  # in-plane plates
     GJ_body = bm.G * 1e6 * box["J"] * kb * 1e-12
-    m_body = ctx.body_mass_g * 1e-3 / 4 / (ctx.r_root * MM)        # kg/m, quarter body per arm
+    m_body = ctx.body_mass_g * 1e-3 / 4 / (ctx.r_root * MM)  # kg/m, quarter body per arm
     ip_body = m_body * ((W * MM) ** 2 + (H_box * MM) ** 2) / 12
 
     root = section_at(d, 0).props()
@@ -188,12 +193,15 @@ def build_models(d: dict, ctx: ArmContext) -> dict:
             ipl.append(ip)
 
     add(4, (ctx.r_root - Lt) * MM, EI_body_v, EI_body_l, GJ_body, m_body, ip_body)
-    add(3, Lt * MM,
+    add(
+        3,
+        Lt * MM,
         EI_body_v + mat.E * 1e6 * ten_Iyy * 1e-12,
         EI_body_l + mat.E * 1e6 * ten_Izz * 1e-12,
         GJ_body + mat.G * 1e6 * root["J"] * 1e-12,
-        m_body + ten_A * mat.rho,   # rho[g/mm^3]*A[mm^2] = g/mm = kg/m
-        ip_body)
+        m_body + ten_A * mat.rho,  # rho[g/mm^3]*A[mm^2] = g/mm = kg/m
+        ip_body,
+    )
     js = joint_springs(d, ctx)
     lj = 0.5 * MM
     add(1, lj, js["vert"] * lj, js["lat"] * lj, js["tor"] * lj, 1e-9, 1e-12)
@@ -202,12 +210,15 @@ def build_models(d: dict, ctx: ArmContext) -> dict:
         s_mid = (e + 0.5) / n_arm
         p = section_at(d, s_mid).props()
         stations.append(p)
-        add(1, ctx.L * MM / n_arm,
+        add(
+            1,
+            ctx.L * MM / n_arm,
             mat.E * 1e6 * p["Iyy"] * 1e-12,
             mat.E * 1e6 * p["Izz"] * 1e-12,
             mat.G * 1e6 * p["J"] * 1e-12,
-            p["A"] * mat.rho,          # g/mm == kg/m
-            mat.rho * p["Ip"] * 1e-6)  # rho[g/mm^3]*Ip[mm^4] = g*mm = 1e-6 kg*m (polar inertia per length)
+            p["A"] * mat.rho,  # g/mm == kg/m
+            mat.rho * p["Ip"] * 1e-6,
+        )  # rho[g/mm^3]*Ip[mm^4] = g*mm = 1e-6 kg*m (polar inertia per length)
 
     x = np.array(x_nodes)
     # tip lumped properties
@@ -226,10 +237,20 @@ def build_models(d: dict, ctx: ArmContext) -> dict:
     I_rock = m_motor * (3 * r_m**2 + h_m**2) / 12 + m_motor * z_cg**2 + m_prop * D**2 / 24 + m_prop * z_p**2
     I_yaw = 0.5 * m_motor * (0.8 * r_m) ** 2 / 2 + m_pad * (cfg["arm"]["pad_diameter"] / 2 * MM) ** 2 / 2
     return {
-        "x": x, "EIv": np.array(EIv), "EIl": np.array(EIl), "GJ": np.array(GJ),
-        "mpl": np.array(mpl), "ipl": np.array(ipl),
-        "m_tip": m_tip, "I_rock": I_rock, "I_yaw": I_yaw, "stations": stations,
-        "mass": mass, "joint": js, "H_box": H_box, "EI_body_v": EI_body_v,
+        "x": x,
+        "EIv": np.array(EIv),
+        "EIl": np.array(EIl),
+        "GJ": np.array(GJ),
+        "mpl": np.array(mpl),
+        "ipl": np.array(ipl),
+        "m_tip": m_tip,
+        "I_rock": I_rock,
+        "I_yaw": I_yaw,
+        "stations": stations,
+        "mass": mass,
+        "joint": js,
+        "H_box": H_box,
+        "EI_body_v": EI_body_v,
     }
 
 
@@ -283,7 +304,7 @@ def evaluate(xvec, ctx: ArmContext) -> dict:
     goodman = sig_a / mat.S_endurance + sig_m / mat.S_static
 
     # joint crash case + fuse ratio (reported). M_limit_root = limit thrust x free length.
-    M_arm_cap = mat.S_static * root["Iyy"] / root["c_max"]                 # N*mm
+    M_arm_cap = mat.S_static * root["Iyy"] / root["c_max"]  # N*mm
     jc = joint_capacity(d, ctx, mdl["H_box"])
     M_crash = ld["crash_factor"] * F_lim * L
     fuse_ratio = jc["M_cap"] / M_arm_cap
@@ -297,20 +318,36 @@ def evaluate(xvec, ctx: ArmContext) -> dict:
     download_N = 0.5 * prop["air_density"] * v * v * cfg["arm"]["drag_coefficient"] * d["b"] * l_under * 1e-6
     download_g = download_N / G * 1e3
 
-    res.update({
-        "valid": True,
-        "f_vert_Hz": float(fv[0]), "f_vert2_Hz": float(fv[1]), "f_lat_Hz": float(fl[0]), "f_tor_Hz": float(ft[0]),
-        "tip_defl_mm": tip_defl_mm, "tip_slope_deg": tip_slope_deg,
-        "sigma_ult_MPa": SF * sig_max, "sigma_crit_station": s_crit,
-        "tau_ult_MPa": SF * tau_max, "goodman": goodman,
-        "sigma_mean_MPa": sig_m, "sigma_alt_MPa": sig_a,
-        "fuse_ratio": fuse_ratio, "M_arm_cap_Nm": M_arm_cap / 1e3, "M_crash_Nm": M_crash / 1e3,
-        "joint_caps_Nm": {k: v / 1e3 for k, v in jc["caps_Nmm"].items()}, "joint_governing": jc["governing"],
-        "joint_cap_Nm": jc["M_cap"] / 1e3, "self_locking_ratio": self_lock,
-        "mass": mdl["mass"], "download_N": download_N, "download_g": download_g,
-        "objective_g": mdl["mass"]["total_g"] + download_g,
-        "joint": mdl["joint"], "H_box": mdl["H_box"],
-    })
+    res.update(
+        {
+            "valid": True,
+            "f_vert_Hz": float(fv[0]),
+            "f_vert2_Hz": float(fv[1]),
+            "f_lat_Hz": float(fl[0]),
+            "f_tor_Hz": float(ft[0]),
+            "tip_defl_mm": tip_defl_mm,
+            "tip_slope_deg": tip_slope_deg,
+            "sigma_ult_MPa": SF * sig_max,
+            "sigma_crit_station": s_crit,
+            "tau_ult_MPa": SF * tau_max,
+            "goodman": goodman,
+            "sigma_mean_MPa": sig_m,
+            "sigma_alt_MPa": sig_a,
+            "fuse_ratio": fuse_ratio,
+            "M_arm_cap_Nm": M_arm_cap / 1e3,
+            "M_crash_Nm": M_crash / 1e3,
+            "joint_caps_Nm": {k: v / 1e3 for k, v in jc["caps_Nmm"].items()},
+            "joint_governing": jc["governing"],
+            "joint_cap_Nm": jc["M_cap"] / 1e3,
+            "self_locking_ratio": self_lock,
+            "mass": mdl["mass"],
+            "download_N": download_N,
+            "download_g": download_g,
+            "objective_g": mdl["mass"]["total_g"] + download_g,
+            "joint": mdl["joint"],
+            "H_box": mdl["H_box"],
+        }
+    )
     arm = cfg["arm"]
     res["margins"] = {
         "f_vert": modal_margin(res["f_vert_Hz"], op),

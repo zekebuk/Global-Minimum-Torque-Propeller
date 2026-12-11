@@ -8,10 +8,10 @@ from dataclasses import dataclass, field
 @dataclass(frozen=True)
 class Material:
     name: str
-    E: float            # design Young's modulus along the print plane, MPa
-    G: float            # design shear modulus, MPa
-    rho: float          # density, g/mm^3
-    S_static: float     # design static strength (compared against ultimate stress), MPa
+    E: float  # design Young's modulus along the print plane, MPa
+    G: float  # design shear modulus, MPa
+    rho: float  # density, g/mm^3
+    S_static: float  # design static strength (compared against ultimate stress), MPa
     S_endurance: float  # design endurance strength (alternating, ~1e8 cycles), MPa
     tau_interlaminar: float  # design shear strength across layer interfaces, MPa
     line_width: float

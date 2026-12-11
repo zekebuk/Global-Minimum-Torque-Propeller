@@ -16,16 +16,29 @@ from scipy.optimize import NonlinearConstraint, differential_evolution
 from .arm_model import ArmContext, evaluate
 
 MARGIN_KEYS = [
-    "f_vert", "f_lat", "f_tor", "static_strength", "interlaminar", "fatigue_goodman",
-    "tip_slope", "joint_crash", "dovetail_fits", "channel_w", "channel_h", "tip_height",
+    "f_vert",
+    "f_lat",
+    "f_tor",
+    "static_strength",
+    "interlaminar",
+    "fatigue_goodman",
+    "tip_slope",
+    "joint_crash",
+    "dovetail_fits",
+    "channel_w",
+    "channel_h",
+    "tip_height",
 ]
 
 
 def bounds_from_cfg(cfg: dict):
     a = cfg["arm"]
     return [
-        tuple(a["width_bounds"]), tuple(a["root_height_bounds"]), tuple(a["taper_ratio_bounds"]),
-        tuple(a["wall_loop_bounds"]), tuple(a["skin_layer_bounds"]),
+        tuple(a["width_bounds"]),
+        tuple(a["root_height_bounds"]),
+        tuple(a["taper_ratio_bounds"]),
+        tuple(a["wall_loop_bounds"]),
+        tuple(a["skin_layer_bounds"]),
     ]
 
 
@@ -58,11 +71,26 @@ def optimise_arm(ctx: ArmContext, maxiter: int = 120, popsize: int = 20, seed: i
     prob = _Problem(ctx)
     nlc = NonlinearConstraint(prob.cons, 0.0, np.inf)
     sol = differential_evolution(
-        prob.obj, bounds_from_cfg(ctx.cfg), constraints=(nlc,), integrality=[False, False, False, True, True],
-        maxiter=maxiter, popsize=popsize, seed=seed, tol=1e-8, polish=False, updating="deferred", workers=workers,
+        prob.obj,
+        bounds_from_cfg(ctx.cfg),
+        constraints=(nlc,),
+        integrality=[False, False, False, True, True],
+        maxiter=maxiter,
+        popsize=popsize,
+        seed=seed,
+        tol=1e-8,
+        polish=False,
+        updating="deferred",
+        workers=workers,
     )
     best = evaluate(sol.x, ctx)
     feasible = best["valid"] and min(best["margins"].values()) >= -1e-6
     active = sorted(best["margins"].items(), key=lambda kv: kv[1])[:3] if best["valid"] else []
-    return {"x": sol.x.tolist(), "result": best, "feasible": feasible, "active_constraints": active,
-            "nfev": int(sol.nfev), "message": sol.message}
+    return {
+        "x": sol.x.tolist(),
+        "result": best,
+        "feasible": feasible,
+        "active_constraints": active,
+        "nfev": int(sol.nfev),
+        "message": sol.message,
+    }

@@ -1078,7 +1078,9 @@ def _stage_frame(design: DesignCase, run: StageRun, upstream: dict[str, StageRun
     check_metrics, warnings = frame_vehicle.consistency(design, an, spec)
     metrics.update(check_metrics)
     if not an["arm"]["feasible"]:
-        warnings.append(f"No feasible arm: tightest constraint {metrics['min_margin_name']} ({metrics['min_margin']:+.3f}); see frame/design_report.md")
+        warnings.append(
+            f"No feasible arm: tightest constraint {metrics['min_margin_name']} ({metrics['min_margin']:+.3f}); see frame/design_report.md"
+        )
     if cad:
         metrics["cad_clashes"] = len(cad["clashes"])
         metrics["dovetail_slide_out_clear"] = cad["joint"]["slide_out_clear"]

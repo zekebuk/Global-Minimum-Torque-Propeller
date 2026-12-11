@@ -70,6 +70,7 @@ def root_radius(theta: float, socket_half_width: float, hx: float, hy: float, ma
 def _r_min_canopy(theta: float, D: float, c: float, rect) -> float:
     need = D / 2 + c
     lo, hi = 0.0, 2000.0
+
     def ok(R: float) -> bool:
         return all(dist_point_rect(sx * R * math.cos(theta), R * math.sin(theta), rect) >= need for sx in (+1, -1))
 
@@ -99,7 +100,7 @@ def solve_layout(cfg: dict, socket_half_width: float, step_deg: float = 0.05) ->
         R = max((D + c_pp) / (2 * math.sin(th)), (D + c_pp) / (2 * math.cos(th)), _r_min_canopy(th, D, c_can, rect))
         r0 = root_radius(th, socket_half_width, hx, hy)
         L = R - r0
-        J = L + 0.01 * (th_deg - 45.0) ** 2   # tiny tie-break toward a square X
+        J = L + 0.01 * (th_deg - 45.0) ** 2  # tiny tie-break toward a square X
         scan.append((th_deg, R, r0, L))
         if best is None or J < best[0]:
             best = (J, th_deg, R, r0, L)

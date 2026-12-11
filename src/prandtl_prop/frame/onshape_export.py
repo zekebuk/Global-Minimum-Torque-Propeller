@@ -80,19 +80,44 @@ def _subs(g: FrameGeometry, analysis: dict) -> dict:
     return {
         "FS_VERSION": FS_VERSION,
         "DATE": dt.date.today().isoformat(),
-        "ARM_SUMMARY": (f"{analysis['arm']['result']['design']['n_walls']} walls / {analysis['arm']['result']['design']['n_layers']} layers, "
-                        f"{r['mass']['total_g']:.1f} g, modes {r['f_vert_Hz']:.0f}/{r['f_lat_Hz']:.0f}/{r['f_tor_Hz']:.0f} Hz"),
-        "ARM_L": _f(g.arm_L), "ARM_B": _f(g.arm_b), "ARM_HR": _f(g.arm_h_root), "ARM_HT": _f(g.arm_h_tip),
-        "ARM_TW": _f(g.arm_t_w), "ARM_TF": _f(g.arm_t_f), "TENON_L": _f(g.tenon_L), "TENON_B": _f(g.tenon_b),
-        "TENON_CHAMFER": _f(g.tenon_chamfer), "PAD_D": _f(g.pad_d), "CLAMP_T": _f(g.motor_clamp_t),
-        "BOLT_Y": _f(g.tenon_bolt_y), "SHAFT_D": _f(g.shaft_d), "HOLE_D": _f(g.motor_hole_d), "M3_CLEAR": _f(g.m3_clear),
-        "P16": _f(g.motor_patterns[0]), "P19": _f(g.motor_patterns[1]),
-        "ROOT_R": _f(g.root_radius), "Z_TOP": _f(g.z_arm_top), "CLEAR": _f(g.socket_clearance),
-        "BACK_WALL": _f(g.socket_wall_t), "ANGLE": _f(g.arm_angle_deg), "NUT_AF": _f(g.m3_nut_af),
-        "NUT_DEPTH": _f(g.m3_nut_depth), "WINDOW_W": _f(g.arm_b - 2 * g.arm_t_w + 4),
-        "DV_DEPTH": _f(g.dv_depth), "DV_ANGLE": _f(g.dv_beta_deg), "DV_TAPER": _f(g.dv_taper),
-        "INSERT_DEPTH": _f(g.dv_insert_depth), "INSERT_D": _f(g.m3_insert), "TIE_Y": _f(g.tie_bolt_y),
-        "HOME_GAP": _f(g.dv_home_gap), "SIDE_CLEAR": _f(g.dv_side_clear), "TOP_RELIEF": _f(g.dv_top_relief),
+        "ARM_SUMMARY": (
+            f"{analysis['arm']['result']['design']['n_walls']} walls / {analysis['arm']['result']['design']['n_layers']} layers, "
+            f"{r['mass']['total_g']:.1f} g, modes {r['f_vert_Hz']:.0f}/{r['f_lat_Hz']:.0f}/{r['f_tor_Hz']:.0f} Hz"
+        ),
+        "ARM_L": _f(g.arm_L),
+        "ARM_B": _f(g.arm_b),
+        "ARM_HR": _f(g.arm_h_root),
+        "ARM_HT": _f(g.arm_h_tip),
+        "ARM_TW": _f(g.arm_t_w),
+        "ARM_TF": _f(g.arm_t_f),
+        "TENON_L": _f(g.tenon_L),
+        "TENON_B": _f(g.tenon_b),
+        "TENON_CHAMFER": _f(g.tenon_chamfer),
+        "PAD_D": _f(g.pad_d),
+        "CLAMP_T": _f(g.motor_clamp_t),
+        "BOLT_Y": _f(g.tenon_bolt_y),
+        "SHAFT_D": _f(g.shaft_d),
+        "HOLE_D": _f(g.motor_hole_d),
+        "M3_CLEAR": _f(g.m3_clear),
+        "P16": _f(g.motor_patterns[0]),
+        "P19": _f(g.motor_patterns[1]),
+        "ROOT_R": _f(g.root_radius),
+        "Z_TOP": _f(g.z_arm_top),
+        "CLEAR": _f(g.socket_clearance),
+        "BACK_WALL": _f(g.socket_wall_t),
+        "ANGLE": _f(g.arm_angle_deg),
+        "NUT_AF": _f(g.m3_nut_af),
+        "NUT_DEPTH": _f(g.m3_nut_depth),
+        "WINDOW_W": _f(g.arm_b - 2 * g.arm_t_w + 4),
+        "DV_DEPTH": _f(g.dv_depth),
+        "DV_ANGLE": _f(g.dv_beta_deg),
+        "DV_TAPER": _f(g.dv_taper),
+        "INSERT_DEPTH": _f(g.dv_insert_depth),
+        "INSERT_D": _f(g.m3_insert),
+        "TIE_Y": _f(g.tie_bolt_y),
+        "HOME_GAP": _f(g.dv_home_gap),
+        "SIDE_CLEAR": _f(g.dv_side_clear),
+        "TOP_RELIEF": _f(g.dv_top_relief),
         "T_TP": _f(g.t_tp),
     }
 
@@ -137,8 +162,7 @@ def export_onshape(g: FrameGeometry, analysis: dict, step_dir: Path | None = Non
         w.writerow(["name", "value", "unit", "description"])
         w.writerows(variables(g))
     written.append(out / "variables.csv")
-    (out / "variable_studio.txt").write_text(
-        "\n".join(f"#{n} = {v} {u}    // {d}" for n, v, u, d in variables(g)) + "\n")
+    (out / "variable_studio.txt").write_text("\n".join(f"#{n} = {v} {u}    // {d}" for n, v, u, d in variables(g)) + "\n")
     written.append(out / "variable_studio.txt")
     if step_dir is not None:
         dst = out / "step"

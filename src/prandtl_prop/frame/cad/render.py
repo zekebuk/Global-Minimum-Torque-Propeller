@@ -66,18 +66,44 @@ COL = {"PPA-CF": (0.18, 0.18, 0.2), "PAHT-CF": (0.42, 0.43, 0.47), "PETG-HF": (0
 
 def render_all(shapes: dict, mat_of: dict, out_dir):
     parts, arms, env = shapes["parts"], shapes["arms"], shapes["env"]
-    frame = [(parts[n], COL[mat_of[n]], 1.0) for n in
-             ("bottom_body", "top_plate", "jetson_tray", "canopy", "camera_mount", "battery_pad", "gps_mast")]
+    frame = [
+        (parts[n], COL[mat_of[n]], 1.0)
+        for n in ("bottom_body", "top_plate", "jetson_tray", "canopy", "camera_mount", "battery_pad", "gps_mast")
+    ]
     frame += [(a, COL[mat_of["arm"]], 1.0) for a in arms.values()]
     elec = [(env[k], COL["env"], 0.35) for k in ("motors", "battery", "camera")]
     render(frame + elec, f"{out_dir}/assembly_iso.png", title="PF10 assembly (props hidden)")
-    render(frame + elec + [(env["props"], (0.6, 0.6, 0.6), 0.15)], f"{out_dir}/assembly_top.png", elev=90, azim=-90,
-           title="Plan view with 10-inch prop discs")
-    no_canopy = [it for it in frame if it[0] is not parts["canopy"]] + [(env["jetson"], COL["env"], 0.4), (env["fc_stack"], COL["env"], 0.4)]
-    render(no_canopy, f"{out_dir}/body_open.png", elev=35, azim=-40, title="Canopy removed: Jetson tray, stack, sockets",
-           lims=((-90, -90, -50), (90, 90, 90)))
+    render(
+        frame + elec + [(env["props"], (0.6, 0.6, 0.6), 0.15)],
+        f"{out_dir}/assembly_top.png",
+        elev=90,
+        azim=-90,
+        title="Plan view with 10-inch prop discs",
+    )
+    no_canopy = [it for it in frame if it[0] is not parts["canopy"]] + [
+        (env["jetson"], COL["env"], 0.4),
+        (env["fc_stack"], COL["env"], 0.4),
+    ]
+    render(
+        no_canopy,
+        f"{out_dir}/body_open.png",
+        elev=35,
+        azim=-40,
+        title="Canopy removed: Jetson tray, stack, sockets",
+        lims=((-90, -90, -50), (90, 90, 90)),
+    )
     render([(parts["arm"], COL[mat_of["arm"]], 1.0)], f"{out_dir}/arm_iso.png", elev=25, azim=-120, title="Modular arm (PPA-CF)")
-    render([(parts["arm"], COL[mat_of["arm"]], 1.0)], f"{out_dir}/arm_bottom.png", elev=-35, azim=-120,
-           title="Arm underside: counterbores, tapered keel")
-    render([(parts["bottom_body"], COL[mat_of["bottom_body"]], 1.0)], f"{out_dir}/bottom_body.png", elev=50, azim=-60,
-           title="Bottom body (PAHT-CF): arm sockets, stack and insert bosses")
+    render(
+        [(parts["arm"], COL[mat_of["arm"]], 1.0)],
+        f"{out_dir}/arm_bottom.png",
+        elev=-35,
+        azim=-120,
+        title="Arm underside: counterbores, tapered keel",
+    )
+    render(
+        [(parts["bottom_body"], COL[mat_of["bottom_body"]], 1.0)],
+        f"{out_dir}/bottom_body.png",
+        elev=50,
+        azim=-60,
+        title="Bottom body (PAHT-CF): arm sockets, stack and insert bosses",
+    )

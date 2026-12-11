@@ -13,15 +13,15 @@ from . import parts as P
 # part name -> (builder, material key in materials_assignment, print-orientation rotation (axis, deg), fill factor)
 # fill factor = printed mass / solid CAD mass for the slicer settings in print_plan.py
 PART_TABLE = {
-    "arm":          ("arm", ((1, 0, 0), 180), 1.00),   # flight-top face on the bed, 100 % solid
-    "bottom_body":  ("bottom_body", None, 0.78),
-    "top_plate":    ("top_plate", None, 0.85),
-    "jetson_tray":  ("jetson_tray", None, 0.85),
-    "canopy":       ("canopy", None, 1.00),
+    "arm": ("arm", ((1, 0, 0), 180), 1.00),  # flight-top face on the bed, 100 % solid
+    "bottom_body": ("bottom_body", None, 0.78),
+    "top_plate": ("top_plate", None, 0.85),
+    "jetson_tray": ("jetson_tray", None, 0.85),
+    "canopy": ("canopy", None, 1.00),
     "camera_mount": ("camera_mount", ((0, 1, 0), -90), 0.90),
-    "battery_pad":  ("battery_pad", None, 0.70),
-    "gps_mast":     ("gps_mast", None, 0.60),
-    "landing_leg":  ("landing_foot", ((1, 0, 0), 180), 0.70),
+    "battery_pad": ("battery_pad", None, 0.70),
+    "gps_mast": ("gps_mast", None, 0.60),
+    "landing_leg": ("landing_foot", ((1, 0, 0), 180), 0.70),
 }
 QTY = {"arm": 4, "landing_leg": 4}
 
@@ -88,11 +88,18 @@ def build_assembly(g: FrameGeometry, cfg: dict, mats: dict, out_dir: Path, log=p
         qty = QTY.get(name, 1)
         m = vol * mat.rho * fill
         report["parts"][name] = {
-            "material": mat.name, "qty": qty, "solid_volume_cm3": vol / 1e3, "fill_factor": fill,
-            "mass_each_g": m, "mass_total_g": m * qty, "print_bbox_mm": [round(v, 1) for v in dims],
+            "material": mat.name,
+            "qty": qty,
+            "solid_volume_cm3": vol / 1e3,
+            "fill_factor": fill,
+            "mass_each_g": m,
+            "mass_total_g": m * qty,
+            "print_bbox_mm": [round(v, 1) for v in dims],
         }
         report["bed_fit"][name] = fits
-        log(f"  {name:13s} {mat.name:8s} x{qty}  {vol/1e3:7.2f} cm3  {m:6.1f} g each  bbox {dims[0]:.0f}x{dims[1]:.0f}x{dims[2]:.0f}  fits={fits}")
+        log(
+            f"  {name:13s} {mat.name:8s} x{qty}  {vol / 1e3:7.2f} cm3  {m:6.1f} g each  bbox {dims[0]:.0f}x{dims[1]:.0f}x{dims[2]:.0f}  fits={fits}"
+        )
 
     # interference checks (positive volume = clash). Touching faces give ~0.
     body, top = parts["bottom_body"], parts["top_plate"]
@@ -134,8 +141,10 @@ def build_assembly(g: FrameGeometry, cfg: dict, mats: dict, out_dir: Path, log=p
         "seat_check_interference_0p5mm_deeper_mm3": seat,
         "wedges_when_pushed": seat > 1.0,
     }
-    log(f"  dovetail: slide-out path clear={report['joint']['slide_out_clear']}  "
-        f"pushed 0.5 mm deeper -> {seat:.1f} mm3 interference (wedge seat {'OK' if seat > 1.0 else 'MISSING'})")
+    log(
+        f"  dovetail: slide-out path clear={report['joint']['slide_out_clear']}  "
+        f"pushed 0.5 mm deeper -> {seat:.1f} mm3 interference (wedge seat {'OK' if seat > 1.0 else 'MISSING'})"
+    )
 
     # assembly STEP (flight position, colour-coded)
     asm = cq.Assembly(name="PF10")

@@ -72,8 +72,18 @@ def apply_vehicle_inputs(cfg: dict[str, Any], vin: dict[str, Any]) -> dict[str, 
 
     out = copy.deepcopy(cfg)
     p = out["propulsion"]
-    for key in ("prop_diameter_in", "prop_blades", "air_density", "ct_static", "cp_static", "motor_max_thrust_N",
-                "max_thrust_torque_Nm", "max_thrust_rpm_bemt", "motor_mass_g", "prop_mass_g"):
+    for key in (
+        "prop_diameter_in",
+        "prop_blades",
+        "air_density",
+        "ct_static",
+        "cp_static",
+        "motor_max_thrust_N",
+        "max_thrust_torque_Nm",
+        "max_thrust_rpm_bemt",
+        "motor_mass_g",
+        "prop_mass_g",
+    ):
         p[key] = vin[key]
     p["prop_diameter"] = p["prop_diameter_in"] * 25.4
     out["loads"]["harmonics"] = list(vin["harmonics"])

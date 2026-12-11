@@ -32,8 +32,8 @@ def poly_props(pts) -> dict:
     A = abs(A)
     if A == 0:
         return {"A": 0.0, "Sy": 0.0, "Sz": 0.0, "Iyy0": 0.0, "Izz0": 0.0}
-    Sy = s * ((z + z1) * c).sum() / 6.0   # first moment about y axis (int z dA)
-    Sz = s * ((y + y1) * c).sum() / 6.0   # int y dA
+    Sy = s * ((z + z1) * c).sum() / 6.0  # first moment about y axis (int z dA)
+    Sz = s * ((y + y1) * c).sum() / 6.0  # int y dA
     Iyy0 = s * ((z * z + z * z1 + z1 * z1) * c).sum() / 12.0  # int z^2 dA
     Izz0 = s * ((y * y + y * y1 + y1 * y1) * c).sum() / 12.0  # int y^2 dA
     return {"A": A, "Sy": Sy, "Sz": Sz, "Iyy0": Iyy0, "Izz0": Izz0}
@@ -57,10 +57,10 @@ def clip_above(pts, z_cut: float) -> np.ndarray:
 
 @dataclass(frozen=True)
 class ArmSection:
-    b: float        # outer width
-    h: float        # outer height
-    t_w: float      # web (side wall) thickness
-    t_f: float      # flange (top/bottom skin) thickness
+    b: float  # outer width
+    h: float  # outer height
+    t_w: float  # web (side wall) thickness
+    t_f: float  # flange (top/bottom skin) thickness
 
     @property
     def channel_w(self) -> float:
@@ -94,8 +94,8 @@ class ArmSection:
             c = {"A": 0.0, "Sy": 0.0, "Sz": 0.0, "Iyy0": 0.0, "Izz0": 0.0}
         A = o["A"] - c["A"]
         zc = (o["Sy"] - c["Sy"]) / A
-        Iyy = (o["Iyy0"] - c["Iyy0"]) - A * zc**2   # vertical bending (about lateral axis)
-        Izz = o["Izz0"] - c["Izz0"]                  # lateral bending (section symmetric in y)
+        Iyy = (o["Iyy0"] - c["Iyy0"]) - A * zc**2  # vertical bending (about lateral axis)
+        Izz = o["Izz0"] - c["Izz0"]  # lateral bending (section symmetric in y)
         # First moment of area above the neutral axis (for transverse / interlaminar shear)
         Q = 0.0
         for poly, sgn in ((self.outer(), 1.0), (self.channel() if self.channel_valid else None, -1.0)):
@@ -109,7 +109,7 @@ class ArmSection:
         b_m = self.b - self.t_w
         h_m = self.h - self.t_f
         if self.channel_valid:
-            t_bot_eff = self.t_f + self.channel_w / 8.0   # the V fill thickens the bottom flange
+            t_bot_eff = self.t_f + self.channel_w / 8.0  # the V fill thickens the bottom flange
             A_m = b_m * h_m
             line = b_m / self.t_f + b_m / t_bot_eff + 2 * h_m / self.t_w
             J = 4 * A_m**2 / line
@@ -119,9 +119,16 @@ class ArmSection:
         c_top = abs(zc)
         c_bot = abs(-self.h - zc)
         return {
-            "A": A, "zc": zc, "Iyy": Iyy, "Izz": Izz, "J": J, "Q": Q,
-            "c_max": max(c_top, c_bot), "c_lat": self.b / 2,
-            "A_channel": c["A"], "Ip": Iyy + Izz,
+            "A": A,
+            "zc": zc,
+            "Iyy": Iyy,
+            "Izz": Izz,
+            "J": J,
+            "Q": Q,
+            "c_max": max(c_top, c_bot),
+            "c_lat": self.b / 2,
+            "A_channel": c["A"],
+            "Ip": Iyy + Izz,
         }
 
 
