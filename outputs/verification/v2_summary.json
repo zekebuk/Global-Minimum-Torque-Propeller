@@ -1,0 +1,44 @@
+{
+  "gate": "V2",
+  "passed": false,
+  "failed": [
+    {
+      "check": "betz",
+      "case": "fpv10_tri",
+      "quantity": "(max - min) / mean of vi over 0.25-0.95 R",
+      "value": 0.049833507753061376,
+      "reference": 0.0,
+      "tolerance": 0.01,
+      "passed": false
+    },
+    {
+      "check": "betz",
+      "case": "thesis22_analytic",
+      "quantity": "(max - min) / mean of vi over 0.25-0.95 R",
+      "value": 0.0712556152420592,
+      "reference": 0.0,
+      "tolerance": 0.01,
+      "passed": false
+    }
+  ],
+  "proposed_checks": [
+    {
+      "check": "betz_marginal (proposed)",
+      "case": "fpv10_tri",
+      "quantity": "max |dQ'/dT' / lambda - 1| over 0.25-0.95 R, Cl cap inactive",
+      "value": 0.0008928832232923956,
+      "reference": 0.0,
+      "tolerance": 0.01,
+      "passed": true
+    },
+    {
+      "check": "betz_marginal (proposed)",
+      "case": "thesis22_analytic",
+      "quantity": "max |dQ'/dT' / lambda - 1| over 0.25-0.95 R, Cl cap inactive",
+      "value": 0.0013349541167143597,
+      "reference": 0.0,
+      "tolerance": 0.01,
+      "passed": true
+    }
+  ]
+}

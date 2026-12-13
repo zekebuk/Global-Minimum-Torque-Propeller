@@ -135,6 +135,7 @@ class BemtResult:
             dr_m = float(self.stations.dr_m[index])
             dT = solution.thrust_per_span_N_m * dr_m
             dQ = solution.tangential_per_span_N_m * r_m * dr_m
+            dQ_induced, dQ_profile = _torque_split(solution, op, float(self.stations.chord_m[index]), r_m, dr_m)
             cumulative_thrust += dT
             cumulative_torque += dQ
             rows.append(
@@ -163,6 +164,8 @@ class BemtResult:
                     "negative_loading": solution.negative_loading,
                     "dT_N": dT,
                     "dQ_Nm": dQ,
+                    "dQ_induced_Nm": dQ_induced,
+                    "dQ_profile_Nm": dQ_profile,
                     "qz_N_per_m": solution.thrust_per_span_N_m,
                     "qy_tangential_N_per_m": solution.tangential_per_span_N_m,
                     "torque_loading_Nm_per_m": solution.tangential_per_span_N_m * r_m,
@@ -173,6 +176,42 @@ class BemtResult:
                 }
             )
         return rows
+
+
+def _torque_split(solution: StationSolution, op: OperatingPoint, chord_m: float, r_m: float, dr_m: float) -> tuple[float, float]:
+    """Station torque split: induced = B q c Cl sin(phi) r dr, profile = B q c Cd cos(phi) r dr. They sum to dQ exactly."""
+
+    q_c = 0.5 * op.rho_kg_m3 * solution.w_m_s**2 * chord_m
+    scale = op.blade_count * q_c * r_m * dr_m
+    return scale * solution.cl * math.sin(solution.phi_rad), scale * solution.cd * math.cos(solution.phi_rad)
+
+
+def resample_stations(stations: BladeStations, radius_m: float, count: int, *, spacing: str = "cosine_tip") -> BladeStations:
+    """Re-station a blade over its own span (first station edge to the tip) with ``count`` stations.
+
+    ``cosine_tip`` clusters stations toward the tip: edges x_k = x0 + (1 - x0) sin(pi k / (2 n)), stations at the
+    edge midpoints. ``uniform`` uses equal widths. Chord and twist are linear in r/R; the airfoil is the nearest
+    original station's.
+    """
+
+    r_R = stations.r_m / radius_m
+    x0 = float(r_R[0] - 0.5 * stations.dr_m[0] / radius_m)
+    k = np.arange(count + 1) / count
+    if spacing == "cosine_tip":
+        edges = x0 + (1.0 - x0) * np.sin(0.5 * math.pi * k)
+    elif spacing == "uniform":
+        edges = x0 + (1.0 - x0) * k
+    else:
+        raise ValueError(f"Unknown spacing {spacing!r}")
+    x = 0.5 * (edges[:-1] + edges[1:])
+    nearest = np.abs(x[:, None] - r_R[None, :]).argmin(axis=1)
+    return BladeStations(
+        r_m=x * radius_m,
+        dr_m=np.diff(edges) * radius_m,
+        chord_m=np.interp(x, r_R, stations.chord_m),
+        twist_deg=np.interp(x, r_R, stations.twist_deg),
+        airfoil=tuple(stations.airfoil[i] for i in nearest),
+    )
 
 
 def prandtl_tip_loss(blade_count: int, r_R: float, phi_rad: float) -> float:
@@ -395,6 +434,12 @@ def _summarize(result: BemtResult) -> dict[str, float | int | bool]:
     dT = np.array([solution.thrust_per_span_N_m for solution in result.solutions]) * stations.dr_m
     dQ = np.array([solution.tangential_per_span_N_m for solution in result.solutions]) * stations.r_m * stations.dr_m
     thrust, torque = float(dT.sum()), float(dQ.sum())
+    split = [
+        _torque_split(solution, op, float(stations.chord_m[i]), float(stations.r_m[i]), float(stations.dr_m[i]))
+        for i, solution in enumerate(result.solutions)
+    ]
+    induced_torque = float(sum(part[0] for part in split))
+    profile_torque = float(sum(part[1] for part in split))
     power = torque * op.omega_rad_s
     n = op.rpm / 60.0
     diameter = 2.0 * op.radius_m
@@ -403,6 +448,8 @@ def _summarize(result: BemtResult) -> dict[str, float | int | bool]:
     return {
         "thrust_N": thrust,
         "torque_Nm": torque,
+        "induced_torque_Nm": induced_torque,
+        "profile_torque_Nm": profile_torque,
         "power_W": power,
         "CT": thrust / (op.rho_kg_m3 * n**2 * diameter**4),
         "CQ": torque / (op.rho_kg_m3 * n**2 * diameter**5),
