@@ -11,8 +11,8 @@ pytest -q tests/test_solver_verification.py
 
 ## Result (2026-12-13)
 
-**Gate V2: FAIL, 14 of 16 approved checks pass.** The 2 failures are the uniform-vi Betz check. The
-cause is that check's reference value, not the solver (see below).
+**Gate V2: PASS, 16 of 16 checks.** The Betz check was changed on 2026-12-13 by zeke's decision. The
+first reference, uniform induced velocity, failed because it was the wrong reference (see below).
 
 Cases:
 
@@ -26,26 +26,26 @@ Cases:
 | Trim error | target thrust | 1e-3 | 1.3e-16 | 0 |
 | Induced + profile - total, relative | 0 | 1e-9 | 1.6e-16 | 0 |
 | Ideal rotor: P / (T^1.5 / sqrt(2 rho A)) - 1 | 0 | 5e-3 | 2.4e-7 | 3.8e-5 |
-| Betz: vi spread over 0.25-0.95 R | 0 | 1e-2 | **5.0e-2 FAIL** | **7.1e-2 FAIL** |
+| Betz: max dQ'/dT' / lambda - 1 (Cl cap inactive, 0.25-0.95 R) | 0 | 1e-2 | 8.9e-4 | 1.3e-3 |
 | GMT torque, 80 vs 160 stations | 0 | 5e-4 | 2.3e-5 | 2.5e-5 |
 | GMT - Betz difference, 80 vs 160 stations (pp) | 0 | 0.05 | 9.1e-5 | 1.9e-5 |
 | GMT torque, twist step 0.02 vs 0.01 deg | 0 | 2e-4 | 1.1e-7 | 9.2e-7 |
-| Proposed: dQ'/dT' / lambda - 1, max | 0 | 1e-2 | 8.9e-4 | 1.3e-3 |
+| Diagnostic, not gated: vi spread over 0.25-0.95 R | 0 | (1e-2) | 5.0e-2 | 7.1e-2 |
 
 Full rows: `outputs/verification/v2_checks.csv`; station study: `outputs/verification/v2_station_study.csv`.
 
-## Why the Betz check fails
+## Why the Betz reference changed
 
-The approved reference was "induced velocity uniform from 0.25 R to 0.95 R". In this model the drag-free
+The first reference was "induced velocity uniform from 0.25 R to 0.95 R". In this model the drag-free
 optimum gives P' = T' vi exactly, and T' = 4 pi rho r F vi^2. If F were constant, the optimum would have
 uniform vi. But F depends on the inflow angle, so near the tip the optimum moves away from uniform vi.
 The data show this: vi is uniform within 0.7% (fpv10) and 1.6% (22 in) where F > 0.99. It falls to
 0.96 and 0.95 of the mean at 0.95 R, where F = 0.85 and 0.70.
 
 The model's own optimality condition is that every station has the same marginal torque per thrust,
-dQ'/dT' = lambda, where the Cl cap is not active. That holds within 0.13% on both cases. I propose this
-check replaces the uniform-vi check. It is marked "(proposed)" and does not count toward the gate until
-zeke accepts it. The uniform-vi test is kept as a strict xfail, so it cannot pass or be deleted unnoticed.
+dQ'/dT' = lambda, where the Cl cap is not active. That holds within 0.13% on both cases. zeke approved it
+as the gate check on 2026-12-13. Uniform vi stays in the report as a diagnostic. A test checks that vi is
+uniform within 2% from 0.25 R out, where F > 0.99 and the Cl cap is inactive.
 
 ## What the station study shows (model result, not a verification check)
 

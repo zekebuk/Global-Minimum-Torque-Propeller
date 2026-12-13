@@ -14,7 +14,7 @@ def main() -> int:
         print(
             f"{'PASS' if row['passed'] else 'FAIL'}  {row['case']:<18} {row['check']:<26} {row['value']:.3e}  (tol {row['tolerance']:g})  {row['quantity']}"
         )
-    gate = [row for row in checks if "(proposed)" not in row["check"]]
+    gate = [row for row in checks if "(diagnostic)" not in row["check"]]
     passed = all(row["passed"] for row in gate)
     print(f"Gate V2: {'PASS' if passed else 'FAIL'} ({sum(r['passed'] for r in gate)}/{len(gate)} approved checks). Report: {directory}")
     return 0 if passed else 1

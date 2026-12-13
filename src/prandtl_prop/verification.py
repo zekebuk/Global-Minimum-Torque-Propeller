@@ -12,8 +12,10 @@ Checks (proposal table, gate V2):
 - ``ideal_rotor``: drag-free, no tip loss, minimum-torque twist: P = T^1.5 / sqrt(2 rho A) within 0.5%,
   with A the annulus the blade sweeps (root cut-out excluded). With Cd = 0 the model gives P = sum(dT vi)
   exactly, so this checks that the separable solver finds the uniform-inflow (actuator disk) optimum.
-- ``betz``: drag-free with tip loss: induced velocity uniform from 0.25R to 0.95R within 1% (the
-  no-swirl form of the Betz condition that this BEMT model uses).
+- ``betz``: drag-free with tip loss: at every station from 0.25R to 0.95R whose Cl cap is inactive, the
+  marginal torque per thrust dQ'/dT' equals lambda within 1% (the model's exact optimality condition).
+  This replaced the original uniform-vi reference on 2026-12-13 (zeke's decision): with F depending on
+  phi the optimum is not uniform vi near the tip. Uniform vi is still reported as a diagnostic.
 - ``station_count``: GMT torque, and the GMT-minus-Betz torque difference, change by at most 0.05%
   and 0.05 percentage points between 80 and 160 cosine-spaced stations.
 - ``twist_grid``: GMT torque changes by at most 0.02% when the fine twist step halves.
@@ -134,16 +136,19 @@ def betz_check(case: VerificationCase, count: int = 160) -> dict:
     vi = np.array([sol.vi_m_s for sol in result.solutions])
     band = vi[(r_R >= BETZ_SPAN[0]) & (r_R <= BETZ_SPAN[1])]
     spread = float((band.max() - band.min()) / band.mean())
-    return _row("betz", case.name, "(max - min) / mean of vi over 0.25-0.95 R", spread, 0.0, TOL_BETZ_REL, spread <= TOL_BETZ_REL)
+    return _row(
+        "betz_uniform_vi (diagnostic)",
+        case.name,
+        "(max - min) / mean of vi over 0.25-0.95 R",
+        spread,
+        0.0,
+        TOL_BETZ_REL,
+        spread <= TOL_BETZ_REL,
+    )
 
 
 def betz_marginal_check(case: VerificationCase, count: int = 160, step_deg: float = 0.01) -> dict:
-    """Proposed replacement for ``betz`` (not part of the approved gate until zeke accepts it).
-
-    The model's exact optimality condition: at every station whose Cl cap is not active, the marginal
-    torque per thrust dQ'/dT' (central difference in twist) equals the multiplier lambda. With F depending
-    on phi this is not the same as uniform vi near the tip, which is why the approved ``betz`` check fails.
-    """
+    """Betz/optimality: at every station whose Cl cap is not active, dQ'/dT' (central difference in twist) equals lambda."""
 
     stations = resample_stations(case.stations, case.op.radius_m, count)
     inviscid = replace(case.polar, cd0=0.0, k=0.0)
@@ -157,7 +162,7 @@ def betz_marginal_check(case: VerificationCase, count: int = 160, step_deg: floa
     free = (solution.cl < case.cl_limit - 1.0e-6) & (r_R >= BETZ_SPAN[0]) & (r_R <= BETZ_SPAN[1])
     spread = float(np.abs(marginal[free] / solution.lambda_m - 1.0).max())
     return _row(
-        "betz_marginal (proposed)",
+        "betz",
         case.name,
         "max |dQ'/dT' / lambda - 1| over 0.25-0.95 R, Cl cap inactive",
         spread,
@@ -265,12 +270,12 @@ def write_report(checks: list[dict], study: list[dict], directory: Path) -> Path
             writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
-    gate = [row for row in checks if "(proposed)" not in row["check"]]
+    gate = [row for row in checks if "(diagnostic)" not in row["check"]]
     summary = {
         "gate": "V2",
         "passed": all(row["passed"] for row in gate),
         "failed": [row for row in gate if not row["passed"]],
-        "proposed_checks": [row for row in checks if "(proposed)" in row["check"]],
+        "diagnostics": [row for row in checks if "(diagnostic)" in row["check"]],
     }
     (directory / "v2_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return directory
