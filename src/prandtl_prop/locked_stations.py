@@ -62,6 +62,35 @@ def assert_station_data_sane(rows: list[StationRow]) -> None:
         raise AssertionError("Station twist values are outside a reasonable engineering range")
 
 
+TIP_LOSS_FLOOR = 0.05  # the archived solver's lower clamp on F
+
+
+def station_quality_flags(rows: list[StationRow]) -> list[tuple[float, str]]:
+    """Stations a converged re-lock must not have: (r/R, reason) for each non-converged or F-floored station."""
+
+    flags: list[tuple[float, str]] = []
+    for row in rows:
+        r_R = float(row["r_R"])
+        if row.get("induced_velocity_converged", "true").strip().lower() != "true":
+            flags.append((r_R, "not converged"))
+        if "tip_loss_factor" in row and float(row["tip_loss_factor"]) <= TIP_LOSS_FLOOR + 1.0e-12:
+            flags.append((r_R, "tip-loss factor on the 0.05 floor"))
+    return flags
+
+
+def torque_split(rows: list[StationRow], blade_count: int = config.DESIGN_BLADE_COUNT) -> tuple[float, float]:
+    """(induced, profile) torque from locked rows: B r dL sin(phi) and B r dD cos(phi), summed over stations."""
+
+    import math
+
+    induced = profile = 0.0
+    for row in rows:
+        phi, r_m = math.radians(float(row["phi_deg"])), float(row["r_m"])
+        induced += blade_count * r_m * float(row["dL_N"]) * math.sin(phi)
+        profile += blade_count * r_m * float(row["dD_N"]) * math.cos(phi)
+    return induced, profile
+
+
 def write_station_summary(output_path: Path = config.OUTPUT_TABLES_DIR / "locked_bemt_station_summary.csv") -> Path:
     """Write a compact station-data summary table."""
 

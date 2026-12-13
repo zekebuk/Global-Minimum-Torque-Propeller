@@ -1,0 +1,25 @@
+{
+  "gate": "V2",
+  "passed": true,
+  "failed": [],
+  "diagnostics": [
+    {
+      "check": "betz_uniform_vi (diagnostic)",
+      "case": "fpv10_tri",
+      "quantity": "(max - min) / mean of vi over 0.25-0.95 R",
+      "value": 0.049833507753061376,
+      "reference": 0.0,
+      "tolerance": 0.01,
+      "passed": false
+    },
+    {
+      "check": "betz_uniform_vi (diagnostic)",
+      "case": "thesis22_analytic",
+      "quantity": "(max - min) / mean of vi over 0.25-0.95 R",
+      "value": 0.0712556152420592,
+      "reference": 0.0,
+      "tolerance": 0.01,
+      "passed": false
+    }
+  ]
+}
